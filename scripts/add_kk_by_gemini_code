@@ -1,0 +1,115 @@
+import json
+import re
+import pronouncing
+
+# ARPAbet (CMU 詞典) 轉 KK 音標對照表
+ARPABET_TO_KK = {
+    "AA": "ɑ",
+    "AE": "æ",
+    "AH": "ʌ",   # 輕音節會自動轉為 ə
+    "AO": "ɔ",
+    "AW": "aʊ",
+    "AY": "aɪ",
+    "B": "b",
+    "CH": "tʃ",
+    "D": "d",
+    "DH": "ð",
+    "EH": "ɛ",
+    "ER": "ɝ",   # 輕音節會自動轉為 ɚ
+    "EY": "e",
+    "F": "f",
+    "G": "g",
+    "HH": "h",
+    "IH": "ɪ",
+    "IY": "i",
+    "JH": "dʒ",
+    "K": "k",
+    "L": "l",
+    "M": "m",
+    "N": "n",
+    "NG": "ŋ",
+    "OW": "o",
+    "OY": "ɔɪ",
+    "P": "p",
+    "R": "r",
+    "S": "s",
+    "SH": "ʃ",
+    "T": "t",
+    "TH": "θ",
+    "UH": "ʊ",
+    "UW": "u",
+    "V": "v",
+    "W": "w",
+    "Y": "j",
+    "Z": "z",
+    "ZH": "ʒ",
+}
+
+def arpabet_to_kk(arpa_str: str) -> str:
+    tokens = arpa_str.split()
+    result = []
+    for tok in tokens:
+        match = re.match(r"^([A-Z]+)([012]?)$", tok)
+        if not match:
+            continue
+        phoneme, stress = match.groups()
+        
+        # 處理重音符號（加在母音前）
+        stress_mark = ""
+        if stress == "1":
+            stress_mark = "ˋ"
+        elif stress == "2":
+            stress_mark = "͵"
+
+        # 區分重音與輕音的中央母音 / 捲舌母音
+        if phoneme == "AH" and stress == "0":
+            kk_sym = "ə"
+        elif phoneme == "ER" and stress == "0":
+            kk_sym = "ɚ"
+        else:
+            kk_sym = ARPABET_TO_KK.get(phoneme, "")
+
+        result.append(stress_mark + kk_sym)
+    return f"[{''.join(result)}]"
+
+def get_kk(word: str) -> str | None:
+    clean_word = word.strip().lower()
+    # 支援片語或含連字號的單字（逐字查詢後合併）
+    parts = re.split(r"[\s\-]+", clean_word)
+    kk_parts = []
+    for part in parts:
+        phones = pronouncing.phones_for_word(part)
+        if not phones:
+            return None
+        kk_parts.append(arpabet_to_kk(phones[0]).strip("[]"))
+    return f"[{' '.join(kk_parts)}]"
+
+# 讀取原始 JSON
+with open("data-with-kk.json", "r", encoding="utf-8") as f:
+    raw = f.read().strip()
+
+if not raw.endswith("]"):
+    raw = raw.rstrip(",") + "\n]"
+
+data = json.loads(raw)
+
+filled_count = 0
+missing_words = []
+
+for item in data:
+    # 僅補齊原本 kk 為 null 的項目（若想全部重算可移除 item.get("kk") is None）
+    if item.get("kk") is None:
+        word = item.get("word") or item.get("en") or item.get("english") or ""
+        kk = get_kk(word)
+        if kk:
+            item["kk"] = kk
+            filled_count += 1
+        else:
+            missing_words.append((item.get("id"), word))
+
+with open("data-with-kk-filled.json", "w", encoding="utf-8") as f:
+    json.dump(data, f, ensure_ascii=False, indent=2)
+
+print(f"總筆數：{len(data)}，本次成功補齊：{filled_count} 筆")
+if missing_words:
+    print(f"未在詞典中找到的單字共 {len(missing_words)} 筆：{missing_words[:20]}")

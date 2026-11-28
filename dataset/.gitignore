@@ -1,0 +1,35 @@
+# Local secrets and environment settings
+.env
+.env.*
+!.env.example
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local generation scripts configured with API keys
+/add_english_mean.py
+/add_translations_batch.py
+
+# Batch requests, responses, state and migration backups
+/.gemini_mean_batch/
+/.gemini_translations_batch/
+/.image-key-migration/
+/.webp-migration/
+
+# Temporary files and logs
+*.tmp
+*.bak
+*.log
+
+# Editor and operating system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
