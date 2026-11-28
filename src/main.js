@@ -28,10 +28,9 @@ async function init() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     entries = await response.json()
     document.querySelector('#total').textContent = entries.length.toLocaleString()
-    const controls = document.createElement('div'); controls.className = 'view-switch'; controls.innerHTML = '<button id="show-card">今日練習</button><button id="show-list" class="secondary">查看全部列表</button>'; document.querySelector('#card').before(controls)
-    document.querySelector('#show-list').onclick = () => { document.querySelector('#card').hidden = true; document.querySelector('#list').hidden = false; renderList() }
-    document.querySelector('#show-card').onclick = () => { document.querySelector('#card').hidden = false; document.querySelector('#list').hidden = true }
     const list = document.createElement('section'); list.id = 'list'; list.className = 'word-list'; list.hidden = true; document.querySelector('#card').after(list)
+    list.hidden = false
+    renderList()
     nextCard()
   } catch (error) {
     document.querySelector('#card').innerHTML = '<p>資料集載入失敗，請確認部署後的 /dataset 路徑。</p>'
@@ -44,7 +43,7 @@ let observer
 function renderList() {
   const levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
   const list = document.querySelector('#list')
-  list.innerHTML = `<div class="category-buttons">${levels.map((level) => { const count = entries.filter((entry) => entry.level === level).length; return `<button class="secondary category-button" data-level="${level}">${level} <small>${count}</small></button>` }).join('')}</div><div id="selected-list"></div>`
+  list.innerHTML = `<h2 class="all-words-title">所有分類單字</h2><div class="category-buttons">${levels.map((level) => { const count = entries.filter((entry) => entry.level === level).length; return `<button class="secondary category-button" data-level="${level}">${level} <small>${count}</small></button>` }).join('')}</div><div id="selected-list"></div>`
   list.querySelectorAll('.category-button').forEach((button) => { button.onclick = () => selectLevel(button.dataset.level) })
   if (selectedLevel) selectLevel(selectedLevel)
 }
