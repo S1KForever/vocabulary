@@ -43,7 +43,7 @@ let observer
 function renderList() {
   const levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
   const list = document.querySelector('#list')
-  list.innerHTML = `<h2 class="all-words-title">所有分類單字</h2><div class="category-buttons">${levels.map((level) => { const count = entries.filter((entry) => entry.level === level).length; return `<button class="secondary category-button" data-level="${level}">${level} <small>${count}</small></button>` }).join('')}</div><div id="selected-list"></div>`
+  list.innerHTML = `<h2 class="all-words-title">所有分類單字</h2><div class="category-buttons">${levels.map((level) => { const group = entries.filter((entry) => entry.level === level); const cover = group[0]; const count = group.length; return `<button class="secondary category-button" data-level="${level}"><img src="/dataset/${cover?.image || ''}" alt="${level} 分類代表圖" loading="lazy"><span>${level}</span><small>${count} 個單字</small></button>` }).join('')}</div><div id="selected-list"></div>`
   list.querySelectorAll('.category-button').forEach((button) => { button.onclick = () => selectLevel(button.dataset.level) })
   if (selectedLevel) selectLevel(selectedLevel)
 }
@@ -61,7 +61,7 @@ function loadMore() {
   const group = entries.filter((entry) => entry.level === selectedLevel)
   const next = group.slice(loadedCount, loadedCount + 10)
   const translation = (entry, code) => toTraditional(entry.translations.find((item) => item.language === code)?.translation || '—')
-  document.querySelector('#word-grid').insertAdjacentHTML('beforeend', next.map((entry) => { const ko = translation(entry, 'ko'); const ja = translation(entry, 'ja'); return `<article><strong>${entry.word} <button class="speak list-speak" data-word="${entry.word}" aria-label="播放發音">🔊</button></strong><span class="kk-list">KK：${entry.kk || '尚未補上'}</span><span>中文：${translation(entry, 'zh-CN')}</span><span>한국어：${ko} <button class="speak translation-speak" data-text="${ko}" data-lang="ko-KR" aria-label="播放韓文">🔊</button></span><span>日本語：${ja} <button class="speak translation-speak" data-text="${ja}" data-lang="ja-JP" aria-label="播放日文">🔊</button></span><small>${entry.type}</small></article>` }).join(''))
+  document.querySelector('#word-grid').insertAdjacentHTML('beforeend', next.map((entry) => { const ko = translation(entry, 'ko'); const ja = translation(entry, 'ja'); return `<article><img src="/dataset/${entry.image}" alt="${entry.word}" loading="lazy"><strong>${entry.word} <button class="speak list-speak" data-word="${entry.word}" aria-label="播放發音">🔊</button></strong><span class="kk-list">KK：${entry.kk || '尚未補上'}</span><span>中文：${translation(entry, 'zh-CN')}</span><span>한국어：${ko} <button class="speak translation-speak" data-text="${ko}" data-lang="ko-KR" aria-label="播放韓文">🔊</button></span><span>日本語：${ja} <button class="speak translation-speak" data-text="${ja}" data-lang="ja-JP" aria-label="播放日文">🔊</button></span><small>${entry.type}</small></article>` }).join(''))
   document.querySelectorAll('.list-speak').forEach((button) => { button.onclick = () => speak(button.dataset.word) })
   document.querySelectorAll('.translation-speak').forEach((button) => { button.onclick = () => speak(button.dataset.text, button.dataset.lang) })
   loadedCount += next.length
