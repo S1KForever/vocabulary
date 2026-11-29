@@ -10,3 +10,10 @@ footer { margin-top:28px; color:#68717c; font-size:.9rem; } footer a { color:#e4
 .kk-pronunciation, .kk-list { color:#59636e; font-family:Arial, sans-serif; } .kk-pronunciation { font-size:1.25rem; font-weight:700; margin:0 0 20px; } .kk-list { font-weight:700; }
 .translation-speak { padding:3px 7px; margin:0 0 0 4px; font-size:.8rem; }
 .all-words-title { margin:0 0 20px; font-size:1.8rem; }
+.word-actions { display:flex; flex-wrap:nowrap; gap:8px; margin-top:6px; }
+.word-actions button { flex:1 1 0; min-width:0; margin:0; padding:8px 6px; border-radius:999px; font-size:.72rem; white-space:nowrap; }
+.cute-learn { background:#ff9b71; box-shadow:0 3px 0 #e47750; }
+.read-to-here { border:1px solid #e6ded2; background:#fffaf3; color:#766653; }
+.word-actions button:hover { transform:translateY(-1px); }
+.word-card { cursor:pointer; }
+.word-card.is-reading { border-color:#ff9b71; box-shadow:0 0 0 2px #ff9b7133; }
