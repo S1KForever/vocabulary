@@ -21,6 +21,10 @@ let entries = []
 let current = null
 const toTraditional = (text) => { try { if (window.OpenCC) return OpenCC.Converter({ from: 'cn', to: 'tw' })(text) } catch (error) {} return text }
 const speak = (text, lang = 'en-US') => { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(text); utterance.lang = lang; utterance.rate = 0.85; speechSynthesis.speak(utterance) }
+const getExamples = (entry) => {
+  const examples = entry.examples ?? entry.example ?? []
+  return (Array.isArray(examples) ? examples : [examples]).filter(Boolean)
+}
 async function init() {
   try {
     let response = await fetch('/dataset/data/data-with-kk.json')
@@ -74,9 +78,12 @@ function nextCard() {
   current = entries[Math.floor(Math.random() * entries.length)]
   document.querySelector('#level').textContent = current.level
   const translation = (code) => toTraditional(current.translations.find((item) => item.language === code)?.translation || '—')
+  const examples = getExamples(current)
+  const exampleMarkup = examples.length ? `<div class="examples"><small>例句</small>${examples.map((example) => `<p>${example}</p>`).join('')}</div>` : ''
+  const cardSpeakText = examples[0] || current.word
   const rows = [['en', 'English', current.mean], ['zh-CN', '中文', translation('zh-CN')], ['ko', '한국어', translation('ko')], ['ja', '日本語', translation('ja')]]
-  document.querySelector('#card').innerHTML = `<img src="/dataset/${current.image}" alt="${current.word}" loading="eager"><div class="card-copy"><span class="tag">${current.level} · ${current.type}</span><h2>${current.word} <button class="speak" id="speak-word" aria-label="播放發音">🔊</button></h2><p class="kk-pronunciation">KK：${current.kk || '尚未補上'}</p><div class="language-switches">${rows.map(([code, label]) => `<label><input type="checkbox" data-language="${code}" ${languages[code] ? 'checked' : ''}> ${label}</label>`).join('')}</div><div class="translations">${rows.map(([code, label, value]) => `<p class="translation" data-translation="${code}" ${languages[code] ? '' : 'hidden'}><small>${label}</small>${value}${code === 'ko' ? ' <button class="speak translation-speak" data-text="' + value + '" data-lang="ko-KR" aria-label="播放韓文">🔊</button>' : ''}${code === 'ja' ? ' <button class="speak translation-speak" data-text="' + value + '" data-lang="ja-JP" aria-label="播放日文">🔊</button>' : ''}</p>`).join('')}</div><button id="learn">我學會了</button><button id="skip" class="secondary">換一題</button></div>`
-  document.querySelector('#speak-word').onclick = () => speak(current.word)
+  document.querySelector('#card').innerHTML = `<img src="/dataset/${current.image}" alt="${current.word}" loading="eager"><div class="card-copy"><span class="tag">${current.level} · ${current.type}</span><h2>${current.word} <button class="speak" id="speak-word" aria-label="播放發音">🔊</button></h2><p class="kk-pronunciation">KK：${current.kk || '尚未補上'}</p>${exampleMarkup}<div class="language-switches">${rows.map(([code, label]) => `<label><input type="checkbox" data-language="${code}" ${languages[code] ? 'checked' : ''}> ${label}</label>`).join('')}</div><div class="translations">${rows.map(([code, label, value]) => `<p class="translation" data-translation="${code}" ${languages[code] ? '' : 'hidden'}><small>${label}</small>${value}${code === 'en' ? ' <button class="speak translation-speak" data-text="' + value + '" data-lang="en-US" aria-label="播放英文">🔊</button>' : ''}${code === 'ko' ? ' <button class="speak translation-speak" data-text="' + value + '" data-lang="ko-KR" aria-label="播放韓文">🔊</button>' : ''}${code === 'ja' ? ' <button class="speak translation-speak" data-text="' + value + '" data-lang="ja-JP" aria-label="播放日文">🔊</button>' : ''}</p>`).join('')}</div><button id="learn">我學會了</button><button id="skip" class="secondary">換一題</button></div>`
+  document.querySelector('#speak-word').onclick = () => speak(cardSpeakText)
   document.querySelectorAll('.translation-speak').forEach((button) => { button.onclick = () => speak(button.dataset.text, button.dataset.lang) })
   document.querySelectorAll('[data-language]').forEach((input) => input.addEventListener('change', () => { languages[input.dataset.language] = input.checked; document.querySelector(`[data-translation="${input.dataset.language}"]`).hidden = !input.checked; localStorage.setItem(languageKey, JSON.stringify(languages)) }))
   document.querySelector('#learn').addEventListener('click', () => { if (!progress.ids.includes(current.id)) { progress.ids.push(current.id); progress.seen = progress.ids.length; save() } nextCard() })
